@@ -8,17 +8,23 @@ else:
     Tracer = "Tracer"
 
 
-def setup_tracing(endpoint: str) -> None:
+def setup_tracing(endpoint: str, debug: bool = False) -> None:
     """Set up the AgentScope tracing by configuring the endpoint URL.
 
     Args:
         endpoint (`str`):
             The endpoint URL for the tracing exporter.
+        debug (`bool`, defaults to `False`):
+            Whether to enable debug mode, which will print spans to the
+            console.
     """
     # Lazy import
     from opentelemetry import trace
     from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+    from opentelemetry.sdk.trace.export import (
+        BatchSpanProcessor,
+        ConsoleSpanExporter,
+    )
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
         OTLPSpanExporter,
     )
@@ -27,14 +33,22 @@ def setup_tracing(endpoint: str) -> None:
     exporter = OTLPSpanExporter(endpoint=endpoint)
     span_processor = BatchSpanProcessor(exporter)
 
+    processors = [span_processor]
+    if debug:
+        console_exporter = ConsoleSpanExporter()
+        console_processor = BatchSpanProcessor(console_exporter)
+        processors.append(console_processor)
+
     tracer_provider: TracerProvider = trace.get_tracer_provider()
     if isinstance(tracer_provider, TracerProvider):
         # The provider is set outside, just add the span processor
-        tracer_provider.add_span_processor(span_processor)
+        for p in processors:
+            tracer_provider.add_span_processor(p)
 
     else:
         tracer_provider = TracerProvider()
-        tracer_provider.add_span_processor(span_processor)
+        for p in processors:
+            tracer_provider.add_span_processor(p)
         trace.set_tracer_provider(tracer_provider)
 
 

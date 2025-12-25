@@ -76,6 +76,7 @@ def init(
     logging_level: str = "INFO",
     studio_url: str | None = None,
     tracing_url: str | None = None,
+    tracing_debug: bool = False,
 ) -> None:
     """Initialize the agentscope library.
 
@@ -100,6 +101,9 @@ def init(
             OpenTelemetry tracing platforms like Arize-Phoenix and Langfuse.
             If not provided and `studio_url` is provided, it will send traces
             to the AgentScope Studio's tracing endpoint.
+        tracing_debug (`bool`, defaults to `False`):
+            Whether to enable tracing debug mode, which will print spans to the
+            console.
     """
 
     if project:
@@ -151,7 +155,7 @@ def init(
     if endpoint:
         from .tracing import setup_tracing
 
-        setup_tracing(endpoint=endpoint)
+        setup_tracing(endpoint=endpoint, debug=tracing_debug)
         _config.trace_enabled = True
 
 
